@@ -6,7 +6,7 @@ This document separates working code from integration scaffolding. Nothing in th
 
 | Workstream | Current state | Production dependency |
 |---|---|---|
-| Rust Windows Service | Not implemented; service lifecycle design documented | Windows service host, signed binary, recovery policy, install/uninstall tests |
+| Rust Windows Service | Development heartbeat service implemented; install/uninstall scripts added. No detection loop is connected yet. | Verify Windows build and lifecycle tests, then connect bounded agent tasks |
 | YARA-X | Not integrated | Pinned YARA-X engine build, reviewed ruleset and license review |
 | ClamAV | Not integrated | Supported ClamAV distribution, signature update policy, scan adapter and test corpus |
 | Ransomware behavior | Not implemented | File-system telemetry, calibrated thresholds, false-positive evaluation |
