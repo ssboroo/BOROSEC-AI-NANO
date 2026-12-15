@@ -9,7 +9,7 @@ This document separates working code from integration scaffolding. Nothing in th
 | Rust Windows Service | Development heartbeat service implemented; install/uninstall scripts added. No detection loop is connected yet. | Verify Windows build and lifecycle tests, then connect bounded agent tasks |
 | YARA-X | External CLI adapter implemented for explicit single-file scans; rules must be supplied locally. Not connected to service. | Pinned engine build, reviewed ruleset, license review and Windows integration tests |
 | ClamAV | External clamscan adapter implemented for explicit single-file scans; engine/database must be installed locally. Not connected to service. | Supported distribution, signature update policy, Windows integration tests and EICAR validation |
-| Ransomware behavior | Not implemented | File-system telemetry, calibrated thresholds, false-positive evaluation |
+| Ransomware behavior | Alert-only directory watcher and burst heuristic added as explicit CLI command; not yet connected to Windows Service. | Windows event-source validation, baseline tuning, false-positive evaluation and controlled EICAR-free behavior tests |
 | USB / process monitoring | Not implemented | Windows device/process event providers, least-privilege permissions |
 | Tauri 2 | Desktop remains Vite/React preview | Tauri shell, Rust command bridge, Windows signing |
 | Qwen3-0.6B | Not integrated | Model artifact, runtime, model license review and benchmark |
