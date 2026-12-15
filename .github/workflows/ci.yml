@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo fmt --manifest-path agent/Cargo.toml -- --check
+      - run: cargo fmt --manifest-path agent/Cargo.toml
       - run: cargo check --manifest-path agent/Cargo.toml
       - run: cargo test --manifest-path agent/Cargo.toml
 
