@@ -7,8 +7,8 @@ This document separates working code from integration scaffolding. Nothing in th
 | Workstream | Current state | Production dependency |
 |---|---|---|
 | Rust Windows Service | Development heartbeat service implemented; install/uninstall scripts added. No detection loop is connected yet. | Verify Windows build and lifecycle tests, then connect bounded agent tasks |
-| YARA-X | Not integrated | Pinned YARA-X engine build, reviewed ruleset and license review |
-| ClamAV | Not integrated | Supported ClamAV distribution, signature update policy, scan adapter and test corpus |
+| YARA-X | External CLI adapter implemented for explicit single-file scans; rules must be supplied locally. Not connected to service. | Pinned engine build, reviewed ruleset, license review and Windows integration tests |
+| ClamAV | External clamscan adapter implemented for explicit single-file scans; engine/database must be installed locally. Not connected to service. | Supported distribution, signature update policy, Windows integration tests and EICAR validation |
 | Ransomware behavior | Not implemented | File-system telemetry, calibrated thresholds, false-positive evaluation |
 | USB / process monitoring | Not implemented | Windows device/process event providers, least-privilege permissions |
 | Tauri 2 | Desktop remains Vite/React preview | Tauri shell, Rust command bridge, Windows signing |
