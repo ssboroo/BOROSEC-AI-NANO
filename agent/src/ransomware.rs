@@ -72,7 +72,7 @@ impl Detector {
 
 fn classify(event: &Event) -> ChangeKind {
     use notify::event::{ModifyKind, RenameMode};
-    match event.kind {
+    match &event.kind {
         EventKind::Create(_) => ChangeKind::Create,
         EventKind::Remove(_) => ChangeKind::Remove,
         EventKind::Modify(ModifyKind::Name(RenameMode::Any | RenameMode::Both | RenameMode::From | RenameMode::To)) => ChangeKind::Rename,
