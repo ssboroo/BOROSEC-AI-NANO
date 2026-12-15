@@ -46,6 +46,8 @@ try {
     }
 
     if (-not $SkipService) {
+        cargo build --release --manifest-path $agentManifest
+        if ($LASTEXITCODE -ne 0) { throw "Release agent build failed." }
         $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
         $principal = [Security.Principal.WindowsPrincipal]::new($identity)
         if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -54,7 +56,7 @@ try {
 
         $service = Get-Service -Name "BOROSEC-AI-NANO" -ErrorAction SilentlyContinue
         if ($null -eq $service) {
-            & (Join-Path $repoRoot "scripts/install-service.ps1")
+            & (Join-Path $repoRoot "scripts/install-service.ps1") -BinaryPath (Join-Path $repoRoot "agent/target/release/borosec-agent.exe")
             if ($LASTEXITCODE -ne 0) { throw "Service installation failed." }
         }
 
