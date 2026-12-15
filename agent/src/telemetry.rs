@@ -18,7 +18,7 @@ pub struct TelemetrySnapshot {
 }
 
 pub fn snapshot() -> TelemetrySnapshot {
-    let mut system = System::new_all();
+    let mut system = System::new();
     system.refresh_processes(ProcessesToUpdate::All, true);
     let mut processes: Vec<ProcessRecord> = system.processes().iter().map(|(pid, process)| {
         ProcessRecord {
@@ -65,17 +65,18 @@ enum DeviceEvent {
 }
 
 pub fn run_monitor() -> Result<()> {
-    println!("{}", serde_json::to_string(&snapshot())?);
-    let mut known_pids: HashSet<u32> = snapshot().processes.into_iter().map(|process| process.pid).collect();
+    let initial = snapshot();
+    println!("{}", serde_json::to_string(&initial)?);
+    let mut known_pids: HashSet<u32> = initial.processes.into_iter().map(|process| process.pid).collect();
     let mut known_drives: HashSet<String> = removable_drives().into_iter().collect();
 
     loop {
         thread::sleep(Duration::from_secs(5));
         let current = snapshot();
-        for process in current.processes {
+        for process in &current.processes {
             if known_pids.insert(process.pid) {
                 println!("{}", serde_json::to_string(&DeviceEvent::ProcessStarted {
-                    pid: process.pid, name: process.name, executable: process.executable
+                    pid: process.pid, name: process.name.clone(), executable: process.executable.clone()
                 })?);
             }
         }
@@ -86,7 +87,7 @@ pub fn run_monitor() -> Result<()> {
         for drive in known_drives.difference(&drives) {
             println!("{}", serde_json::to_string(&DeviceEvent::UsbRemoved { drive: drive.clone() })?);
         }
-        known_pids = snapshot().processes.into_iter().map(|process| process.pid).collect();
+        known_pids = current.processes.iter().map(|process| process.pid).collect();
         known_drives = drives;
     }
 }
