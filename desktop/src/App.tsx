@@ -10,7 +10,7 @@ import {
 
 const nav = [
   { label: "Тойм", icon: LayoutDashboard },
-  { label: "Файл шалгах", icon: ScanLine },
+  { label: "Файл шалгах", icon: FileSearch },
   { label: "Аюулын түүх", icon: AlertTriangle },
   { label: "Процесс", icon: Activity },
   { label: "Сүлжээ", icon: Network },
@@ -58,9 +58,9 @@ function App() {
         <div className="sidebar-bottom">
           <div className="plan-card">
             <div className="plan-top"><LockKeyhole size={15}/><span>Таны эрх</span></div>
-            <strong>FREE PLAN</strong>
-            <p>Үндсэн хамгаалалт идэвхтэй</p>
-            <button onClick={() => setActive("Тохиргоо")}>PRO эрх авах <ArrowUpRight size={14}/></button>
+            <strong>PREVIEW</strong>
+            <p>Лицензийн үйлчилгээ хараахан холбогдоогүй</p>
+            <button onClick={() => setActive("Тохиргоо")}>Лицензийн мэдээлэл <ArrowUpRight size={14}/></button>
           </div>
           <div className="version"><span className="green-dot"/> Development Preview <span>v0.1.0</span></div>
         </div>
@@ -101,18 +101,18 @@ function App() {
           <div className="bottom-grid">
             <div className="panel scan-panel">
               <div className="panel-title"><div><h3>Файл шалгагч</h3><p>Локал read-only SHA-256 inventory</p></div><ScanLine size={18}/></div>
-              <div className="scan-empty"><div className="scan-symbol"><FileSearch size={25}/></div><strong>{scanDone ? "Demo үйлдэл дууслаа" : "Шалгалт эхлүүлэх"}</strong><span>{scanDone ? "UI demo амжилттай. Бодит файл шалгалтыг CLI ашиглан ажиллуулна." : "Энэ товч одоогоор зөвхөн интерфейсийн demo."}</span></div>
-              <button className="primary-button" disabled={scanning} onClick={runDemoScan}><RefreshCw size={15} className={scanning ? "spin" : ""}/>{scanning ? "Ажиллаж байна..." : "Demo scan эхлүүлэх"}</button>
+              <div className="scan-empty"><div className="scan-symbol"><FileSearch size={25}/></div><strong>{scanDone ? "Demo үйлдэл дууслаа" : "Бодит скан холбогдоогүй"}</strong><span>{scanDone ? "UI demo амжилттай. Энэ үйлдэл файл шалгаагүй." : "Одоогоор энэ товч бодит файл шалгахгүй. CLI scanner-ийг дараагийн интеграцид холбоно."}</span></div>
+              <button className="primary-button" disabled={scanning} onClick={runDemoScan}><RefreshCw size={15} className={scanning ? "spin" : ""}/>{scanning ? "Demo ажиллаж байна..." : "Интерфейсийн demo"}</button>
             </div>
             <div className="panel device-panel">
-              <div className="panel-title"><div><h3>Төхөөрөмжийн мэдээлэл</h3><p>Одоогоор бодит системээс уншаагүй</p></div><Monitor size={18}/></div>
+              <div className="panel-title"><div><h3>Төхөөрөмжийн мэдээлэл</h3><p>Native telemetry боломжтой үед локал уншина</p></div><Monitor size={18}/></div>
               <div className="device-row"><span>Үйлдлийн систем</span><strong>Windows 10 / 11</strong></div>
               <div className="device-row"><span>Горим</span><strong>Local-first</strong></div>
               <div className="device-row"><span>GPU шаардлага</span><strong>Үгүй</strong></div>
               <div className="device-row"><span>Идэвхтэй процесс</span><strong>{telemetry ? telemetry.processes.length : "—"}</strong></div>
               <div className="device-row"><span>Зөөврийн USB диск</span><strong>{telemetry ? telemetry.removable_drives.length : "—"}</strong></div>
-              <div className="device-row"><span>AI модуль</span><strong>Optional</strong></div>
-              <div className="device-row"><span>Лиценз</span><strong className="free-tag"><Check size={13}/> FREE</strong></div>
+              <div className="device-row"><span>AI модуль</span><strong>Optional / not installed</strong></div>
+              <div className="device-row"><span>Лиценз</span><strong className="free-tag"><Check size={13}/> Preview</strong></div>
             </div>
           </div>
           <footer><span>© 2026 BOROSEC AI NANO</span><span>Хөнгөн. Локал. Хяналттай.</span></footer>
