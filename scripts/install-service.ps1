@@ -1,5 +1,5 @@
 # Run in elevated PowerShell. Installs the development service only.
-param([string]$BinaryPath = (Join-Path $PSScriptRoot "..\target\release\borosec-agent.exe"))
+param([string]$BinaryPath = (Join-Path $PSScriptRoot "..\agent\target\release\borosec-agent.exe"))
 $ErrorActionPreference = "Stop"
 $resolved = (Resolve-Path $BinaryPath).Path
 $name = "BOROSEC-AI-NANO"
