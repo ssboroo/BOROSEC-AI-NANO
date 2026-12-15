@@ -46,7 +46,7 @@ fn removable_drives() -> Vec<String> {
         let letter = (b'A' + index as u8) as char;
         let root: Vec<u16> = format!("{letter}:\\").encode_utf16().chain(std::iter::once(0)).collect();
         let drive_type = unsafe { GetDriveTypeW(root.as_ptr()) };
-        if drive_type == DRIVE_REMOVABLE {
+        // DRIVE_REMOVABLE is the documented GetDriveTypeW value 2.\n        if drive_type == 2 {
             drives.push(format!("{letter}:"));
         }
     }
