@@ -35,6 +35,23 @@ fn service_worker() -> anyhow::Result<()> {
 
     status_handle.set_service_status(ServiceStatus {
         service_type: ServiceType::OWN_PROCESS,
+        current_state: ServiceState::StartPending,
+        controls_accepted: ServiceControlAccept::empty(),
+        exit_code: ServiceExitCode::Win32(0),
+        checkpoint: 1,
+        wait_hint: Duration::from_secs(10),
+        process_id: None,
+    })?;
+
+    // Provision the service-owned directory before reporting Running to SCM.
+    let program_data = std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+    let watch_path = program_data.join("BOROSEC").join("Watch");
+    fs::create_dir_all(&watch_path)?;
+
+    status_handle.set_service_status(ServiceStatus {
+        service_type: ServiceType::OWN_PROCESS,
         current_state: ServiceState::Running,
         controls_accepted: ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
         exit_code: ServiceExitCode::Win32(0),
@@ -43,12 +60,6 @@ fn service_worker() -> anyhow::Result<()> {
         process_id: None,
     })?;
 
-    // Keep the service scope explicit: it watches only its BOROSEC-managed data folder.
-    let program_data = std::env::var_os("ProgramData")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
-    let watch_path = program_data.join("BOROSEC").join("Watch");
-    fs::create_dir_all(&watch_path)?;
     crate::ransomware::run_service_monitor(watch_path, shutdown_rx)?;
 
     status_handle.set_service_status(ServiceStatus {
