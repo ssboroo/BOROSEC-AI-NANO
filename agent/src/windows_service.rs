@@ -1,4 +1,4 @@
-use std::{ffi::OsString, sync::mpsc, thread, time::Duration};
+use std::{ffi::OsString, fs, path::PathBuf, sync::mpsc, time::Duration};
 use windows_service::{
     define_windows_service,
     service::{ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus, ServiceType},
@@ -20,7 +20,7 @@ fn service_main(_arguments: Vec<OsString>) {
     }
 }
 
-fn service_worker() -> windows_service::Result<()> {
+fn service_worker() -> anyhow::Result<()> {
     let (shutdown_tx, shutdown_rx) = mpsc::channel();
     let status_handle = service_control_handler::register(SERVICE_NAME, move |control| {
         match control {
@@ -43,13 +43,13 @@ fn service_worker() -> windows_service::Result<()> {
         process_id: None,
     })?;
 
-    // Development heartbeat only; detection providers are not enabled yet.
-    loop {
-        match shutdown_rx.recv_timeout(Duration::from_secs(30)) {
-            Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            Err(mpsc::RecvTimeoutError::Timeout) => thread::yield_now(),
-        }
-    }
+    // Keep the service scope explicit: it watches only its BOROSEC-managed data folder.
+    let program_data = std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+    let watch_path = program_data.join("BOROSEC").join("Watch");
+    fs::create_dir_all(&watch_path)?;
+    crate::ransomware::run_service_monitor(watch_path, shutdown_rx)?;
 
     status_handle.set_service_status(ServiceStatus {
         service_type: ServiceType::OWN_PROCESS,
