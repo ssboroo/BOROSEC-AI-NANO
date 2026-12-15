@@ -46,11 +46,17 @@ struct Detector {
     events: VecDeque<TimedChange>,
     window: Duration,
     threshold: usize,
+    alerted_for_burst: bool,
 }
 
 impl Detector {
     fn new(window: Duration, threshold: usize) -> Self {
-        Self { events: VecDeque::new(), window, threshold: threshold.max(1) }
+        Self {
+            events: VecDeque::new(),
+            window,
+            threshold: threshold.max(1),
+            alerted_for_burst: false,
+        }
     }
 
     fn ingest(&mut self, kind: ChangeKind, path: String, now: Instant) -> Option<BehaviorAlert> {
@@ -59,13 +65,18 @@ impl Detector {
         while self.events.front().is_some_and(|event| now.duration_since(event.at) > self.window) {
             self.events.pop_front();
         }
+        if self.events.is_empty() {
+            self.alerted_for_burst = false;
+        }
         let unique_paths = self.events.iter().map(|event| event.path.as_str())
             .collect::<std::collections::HashSet<_>>().len();
         let destructive_events = self.events.iter()
             .filter(|event| matches!(event.kind, ChangeKind::Remove | ChangeKind::Rename)).count();
         let count = self.events.len();
-        if count >= self.threshold && unique_paths >= (self.threshold / 2).max(2)
+        if !self.alerted_for_burst && count >= self.threshold
+            && unique_paths >= (self.threshold / 2).max(2)
             && destructive_events * 3 >= count {
+            self.alerted_for_burst = true;
             Some(BehaviorAlert {
                 risk: Risk::Elevated,
                 events_in_window: count,
@@ -159,6 +170,8 @@ mod tests {
             alert = detector.ingest(kind, format!("file-{index}.dat"), now);
         }
         assert_eq!(alert.unwrap().risk, Risk::Elevated);
+        // A sustained burst emits one alert instead of flooding the audit log.
+        assert!(detector.ingest(ChangeKind::Remove, "extra-file".into(), now).is_none());
     }
 
     #[test]
