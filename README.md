@@ -60,3 +60,15 @@ Open `http://127.0.0.1:8000/docs`. Checkout and license issuance intentionally r
 
 ## License
 TBD. Third-party model, ruleset and dependency licenses must be reviewed individually before redistribution.
+
+
+## Engineering status
+
+See [implementation status](docs/IMPLEMENTATION-STATUS.md), [engine integration design](docs/ENGINE-INTEGRATION.md), and [Tauri/installer plan](docs/TAURI-AND-INSTALLER.md). These documents explicitly distinguish implemented code from planned integrations.
+
+On Windows, run the read-only prerequisite check:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\check-windows-prerequisites.ps1
+```
+
+The current Rust CLI is still a read-only inventory scanner. Windows Service, YARA-X, ClamAV, ransomware behavior monitoring, USB/process telemetry, Tauri 2, Qwen3 inference, live QPay checkout, signed license activation and the Windows installer are not yet implemented. Do not interpret the dashboard preview as active endpoint protection.
