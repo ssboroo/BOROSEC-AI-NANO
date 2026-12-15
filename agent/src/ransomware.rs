@@ -2,7 +2,12 @@ use anyhow::{Context, Result};
 use clap::Args;
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
-use std::{collections::VecDeque, path::PathBuf, sync::mpsc, thread, time::{Duration, Instant}};
+use std::{
+    collections::VecDeque,
+    path::PathBuf,
+    sync::mpsc::{self, Receiver},
+    time::{Duration, Instant},
+};
 
 #[derive(Args)]
 pub struct MonitorArgs {
@@ -81,24 +86,28 @@ fn classify(event: &Event) -> ChangeKind {
     }
 }
 
-pub fn run(args: MonitorArgs) -> Result<()> {
-    anyhow::ensure!(args.path.is_dir(), "monitor target must be an existing directory");
-    anyhow::ensure!(args.threshold >= 4, "threshold must be at least 4");
-    anyhow::ensure!(args.window_seconds > 0, "window_seconds must be positive");
+fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: Option<Receiver<()>>) -> Result<()> {
+    anyhow::ensure!(path.is_dir(), "monitor target must be an existing directory: {}", path.display());
+    anyhow::ensure!(threshold >= 4, "threshold must be at least 4");
+    anyhow::ensure!(window_seconds > 0, "window_seconds must be positive");
     let (tx, rx) = mpsc::channel();
     let mut watcher: RecommendedWatcher = Watcher::new(tx, Config::default())
         .context("create filesystem watcher")?;
-    watcher.watch(&args.path, RecursiveMode::Recursive)
-        .with_context(|| format!("watch {}", args.path.display()))?;
-    println!("BOROSEC ransomware behavior monitor started: {}", args.path.display());
-    println!("Alert-only heuristic; Ctrl+C to stop. No automatic process termination or file action.");
-    let mut detector = Detector::new(Duration::from_secs(args.window_seconds), args.threshold);
+    watcher.watch(&path, RecursiveMode::Recursive)
+        .with_context(|| format!("watch {}", path.display()))?;
+    let mut detector = Detector::new(Duration::from_secs(window_seconds), threshold);
     loop {
-        match rx.recv_timeout(Duration::from_secs(1)) {
+        if let Some(stop) = shutdown.as_ref() {
+            match stop.try_recv() {
+                Ok(()) | Err(mpsc::TryRecvError::Disconnected) => break,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
+        match rx.recv_timeout(Duration::from_millis(250)) {
             Ok(Ok(event)) => {
                 let kind = classify(&event);
-                for path in event.paths {
-                    if let Some(alert) = detector.ingest(kind, path.display().to_string(), Instant::now()) {
+                for changed_path in event.paths {
+                    if let Some(alert) = detector.ingest(kind, changed_path.display().to_string(), Instant::now()) {
                         println!("{}", serde_json::to_string(&alert)?);
                     }
                 }
@@ -108,11 +117,24 @@ pub fn run(args: MonitorArgs) -> Result<()> {
             Err(mpsc::RecvTimeoutError::Disconnected) => anyhow::bail!("filesystem watcher disconnected"),
         }
     }
+    Ok(())
+}
+
+pub fn run(args: MonitorArgs) -> Result<()> {
+    println!("BOROSEC ransomware behavior monitor started: {}", args.path.display());
+    println!("Alert-only heuristic; Ctrl+C to stop. No automatic process termination or file action.");
+    monitor_loop(args.path, args.threshold, args.window_seconds, None)
+}
+
+/// Service entry point. The watched directory is provisioned under ProgramData by the service.
+pub fn run_service_monitor(path: PathBuf, shutdown: Receiver<()>) -> Result<()> {
+    monitor_loop(path, 30, 10, Some(shutdown))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{fs, sync::mpsc, thread, time::{SystemTime, UNIX_EPOCH}};
 
     #[test]
     fn alerts_on_fast_multi_file_delete_and_rename_burst() {
@@ -146,5 +168,19 @@ mod tests {
             alert = detector.ingest(ChangeKind::Modify, format!("doc-{index}"), now);
         }
         assert!(alert.is_none());
+    }
+
+    #[test]
+    fn service_monitor_exits_cleanly_when_stop_is_requested() {
+        let dir = std::env::temp_dir().join(format!("borosec-service-watch-{}",
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        fs::create_dir_all(&dir).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let watched = dir.clone();
+        let worker = thread::spawn(move || run_service_monitor(watched, rx));
+        thread::sleep(Duration::from_millis(150));
+        tx.send(()).unwrap();
+        assert!(worker.join().unwrap().is_ok());
+        fs::remove_dir_all(dir).unwrap();
     }
 }
