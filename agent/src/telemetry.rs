@@ -37,7 +37,7 @@ pub fn snapshot() -> TelemetrySnapshot {
 
 #[cfg(windows)]
 fn removable_drives() -> Vec<String> {
-    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, DRIVE_REMOVABLE};
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
     let mut drives = Vec::new();
     // The API reads the mounted drive-letter bitmap; it does not open or inspect file contents.
     let mask = unsafe { GetLogicalDrives() };
@@ -46,7 +46,8 @@ fn removable_drives() -> Vec<String> {
         let letter = (b'A' + index as u8) as char;
         let root: Vec<u16> = format!("{letter}:\\").encode_utf16().chain(std::iter::once(0)).collect();
         let drive_type = unsafe { GetDriveTypeW(root.as_ptr()) };
-        // DRIVE_REMOVABLE is the documented GetDriveTypeW value 2.\n        if drive_type == 2 {
+        // DRIVE_REMOVABLE is the documented GetDriveTypeW value 2.
+        if drive_type == 2 {
             drives.push(format!("{letter}:"));
         }
     }
