@@ -7,6 +7,7 @@ use walkdir::WalkDir;
 
 #[cfg(windows)]
 mod windows_service;
+mod engines;
 
 #[derive(Parser)]
 #[command(name = "borosec", version, about = "BOROSEC AI NANO local security tools")]
@@ -16,6 +17,8 @@ struct Cli { #[command(subcommand)] command: Commands }
 enum Commands {
     /// Build a read-only file inventory with SHA-256 hashes.
     Scan { path: PathBuf },
+    /// Scan one file with installed YARA-X and/or ClamAV engines.
+    ScanEngines(engines::EngineArgs),
     /// Print agent version and safety status.
     Status,
 }
@@ -73,6 +76,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Commands::Scan { path } => println!("{}", serde_json::to_string_pretty(&scan(&path)?)?),
+        Commands::ScanEngines(args) => println!("{}", serde_json::to_string_pretty(&engines::run(args)?)?),
         Commands::Status => println!("{}", serde_json::json!({
             "product":"BOROSEC AI NANO", "version":env!("CARGO_PKG_VERSION"),
             "mode":"local", "protection_status":"development", "safe_mode":true
