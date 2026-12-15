@@ -8,6 +8,7 @@ use walkdir::WalkDir;
 #[cfg(windows)]
 mod windows_service;
 mod engines;
+mod ransomware;
 
 #[derive(Parser)]
 #[command(name = "borosec", version, about = "BOROSEC AI NANO local security tools")]
@@ -19,6 +20,8 @@ enum Commands {
     Scan { path: PathBuf },
     /// Scan one file with installed YARA-X and/or ClamAV engines.
     ScanEngines(engines::EngineArgs),
+    /// Monitor a directory for rapid ransomware-like file activity (alert only).
+    Monitor(ransomware::MonitorArgs),
     /// Print agent version and safety status.
     Status,
 }
@@ -77,6 +80,7 @@ fn main() -> Result<()> {
     match cli.command {
         Commands::Scan { path } => println!("{}", serde_json::to_string_pretty(&scan(&path)?)?),
         Commands::ScanEngines(args) => println!("{}", serde_json::to_string_pretty(&engines::run(args)?)?),
+        Commands::Monitor(args) => ransomware::run(args)?,
         Commands::Status => println!("{}", serde_json::json!({
             "product":"BOROSEC AI NANO", "version":env!("CARGO_PKG_VERSION"),
             "mode":"local", "protection_status":"development", "safe_mode":true
