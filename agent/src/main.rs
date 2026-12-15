@@ -11,7 +11,11 @@ use std::{
 use walkdir::WalkDir;
 
 #[derive(Parser)]
-#[command(\n    name = "borosec",\n    version,\n    about = "BOROSEC AI NANO local security tools"\n)]
+#[command(
+    name = "borosec",
+    version,
+    about = "BOROSEC AI NANO local security tools"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -125,18 +129,27 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{\n        fs,\n        time::{SystemTime, UNIX_EPOCH},\n    };
+    use std::{
+        fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
 
     #[test]
     fn hashes_known_content() {
         let path = std::env::temp_dir().join(format!(
-            "borosec-hash-{}.txt",
-            SystemTime::now()\n                .duration_since(UNIX_EPOCH)\n                .unwrap()\n                .as_nanos()
+            "borosec-hash-{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::write(&path, b"hello").unwrap();
         let hash = hash_file(&path).unwrap();
         let _ = fs::remove_file(&path);
-        assert_eq!(\n            hash,\n            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"\n        );
+        assert_eq!(
+            hash,
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        );
     }
 
     #[test]
