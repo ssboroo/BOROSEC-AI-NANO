@@ -4,6 +4,8 @@ use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watche
 use serde::Serialize;
 use std::{
     collections::VecDeque,
+    fs::OpenOptions,
+    io::Write,
     path::PathBuf,
     sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
@@ -86,7 +88,7 @@ fn classify(event: &Event) -> ChangeKind {
     }
 }
 
-fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: Option<Receiver<()>>) -> Result<()> {
+fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: Option<Receiver<()>>, alert_log: Option<PathBuf>) -> Result<()> {
     anyhow::ensure!(path.is_dir(), "monitor target must be an existing directory: {}", path.display());
     anyhow::ensure!(threshold >= 4, "threshold must be at least 4");
     anyhow::ensure!(window_seconds > 0, "window_seconds must be positive");
@@ -96,6 +98,10 @@ fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: 
     watcher.watch(&path, RecursiveMode::Recursive)
         .with_context(|| format!("watch {}", path.display()))?;
     let mut detector = Detector::new(Duration::from_secs(window_seconds), threshold);
+    let mut alert_writer = if let Some(log_path) = alert_log {
+        if let Some(parent) = log_path.parent() { std::fs::create_dir_all(parent)?; }
+        Some(OpenOptions::new().create(true).append(true).open(log_path)?)
+    } else { None };
     loop {
         if let Some(stop) = shutdown.as_ref() {
             match stop.try_recv() {
@@ -108,7 +114,13 @@ fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: 
                 let kind = classify(&event);
                 for changed_path in event.paths {
                     if let Some(alert) = detector.ingest(kind, changed_path.display().to_string(), Instant::now()) {
-                        println!("{}", serde_json::to_string(&alert)?);
+                        let line = serde_json::to_string(&alert)?;
+                        if let Some(writer) = alert_writer.as_mut() {
+                            writeln!(writer, "{line}")?;
+                            writer.flush()?;
+                        } else {
+                            println!("{line}");
+                        }
                     }
                 }
             }
@@ -123,12 +135,13 @@ fn monitor_loop(path: PathBuf, threshold: usize, window_seconds: u64, shutdown: 
 pub fn run(args: MonitorArgs) -> Result<()> {
     println!("BOROSEC ransomware behavior monitor started: {}", args.path.display());
     println!("Alert-only heuristic; Ctrl+C to stop. No automatic process termination or file action.");
-    monitor_loop(args.path, args.threshold, args.window_seconds, None)
+    monitor_loop(args.path, args.threshold, args.window_seconds, None, None)
 }
 
 /// Service entry point. The watched directory is provisioned under ProgramData by the service.
 pub fn run_service_monitor(path: PathBuf, shutdown: Receiver<()>) -> Result<()> {
-    monitor_loop(path, 30, 10, Some(shutdown))
+    let log_path = path.parent().unwrap_or(&path).join("Logs").join("behavior-alerts.jsonl");
+    monitor_loop(path, 30, 10, Some(shutdown), Some(log_path))
 }
 
 #[cfg(test)]
