@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
+type TelemetrySnapshot = { processes: { pid: number; name: string; executable: string | null }[]; removable_drives: string[]; note: string };
 import {
   Activity, AlertTriangle, ArrowUpRight, Check, ChevronRight, CircleHelp,
   Cpu, FileSearch, HardDrive, LayoutDashboard, LockKeyhole, Monitor,
@@ -19,6 +22,14 @@ function App() {
   const [active, setActive] = useState("Тойм");
   const [scanning, setScanning] = useState(false);
   const [scanDone, setScanDone] = useState(false);
+  const [telemetry, setTelemetry] = useState<TelemetrySnapshot | null>(null);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    invoke<TelemetrySnapshot>("get_telemetry_snapshot")
+      .then(setTelemetry)
+      .catch(() => setTelemetry(null));
+  }, []);
 
   const runDemoScan = () => {
     setScanning(true);
@@ -67,20 +78,20 @@ function App() {
             <div className="date-chip"><Monitor size={15}/> Windows төхөөрөмж</div>
           </div>
 
-          <div className="preview-banner"><div className="preview-icon"><AlertTriangle size={18}/></div><div><strong>Хөгжүүлэлтийн хувилбар</strong><p>Доорх үзүүлэлтүүд нь UI preview. Бодит хамгаалалтын telemetry болон лицензийн сервер хараахан холбогдоогүй.</p></div></div>
+          <div className="preview-banner"><div className="preview-icon"><AlertTriangle size={18}/></div><div><strong>{telemetry ? "Tauri 2 native холболт идэвхтэй" : "Хөгжүүлэлтийн preview"}</strong><p>{telemetry ? "Процесс болон зөөврийн дискний metadata-г төхөөрөмж дээр локал уншиж байна. Энэ нь malware verdict биш бөгөөд ямар ч процесс зогсоохгүй." : "Browser preview горим. Native telemetry нь Tauri 2 desktop build дээр ажиллана."}</p></div></div>
 
           <div className="hero-card">
             <div className="hero-orb"><ShieldCheck size={42}/></div>
-            <div className="hero-copy"><span className="status-label">ХАМГААЛАЛТЫН ТӨЛӨВ</span><h2>Үндсэн хөдөлгүүр бэлэн</h2><p>Локал scanner-ийн эхний read-only хувилбар хөгжүүлэгдэж байна.</p></div>
-            <div className="hero-status"><span className="green-dot"/> DEVELOPMENT</div>
+            <div className="hero-copy"><span className="status-label">ХАМГААЛАЛТЫН ТӨЛӨВ</span><h2>{telemetry ? "Native telemetry холбогдлоо" : "Үндсэн хөдөлгүүр хөгжүүлэлтэд"}</h2><p>{telemetry ? "Төхөөрөмжийн процесс болон USB metadata локал уншигдаж байна." : "Локал scanner болон event monitoring хөгжүүлэлтийн шатанд."}</p></div>
+            <div className="hero-status"><span className="green-dot"/> {telemetry ? "NATIVE CONNECTED" : "DEVELOPMENT"}</div>
           </div>
 
           <div className="section-heading"><div><h2>Хамгаалалтын модулиуд</h2><p>Холболтын бодит төлөвийг интеграцийн дараа харуулна.</p></div><button className="text-button" onClick={() => setActive("Тохиргоо")}>Тохиргоо <ArrowUpRight size={14}/></button></div>
           <div className="module-grid">
             {[
               { name: "Файл шалгалт", desc: "SHA-256 read-only inventory", icon: FileSearch, state: "ENGINE SCAFFOLD" },
-              { name: "Процессын хяналт", desc: "Windows telemetry integration", icon: Cpu, state: "PLANNED" },
-              { name: "USB хамгаалалт", desc: "Device event monitoring", icon: Usb, state: "PLANNED" },
+              { name: "Процессын хяналт", desc: "Local process metadata snapshot", icon: Cpu, state: telemetry ? "CONNECTED" : "PREVIEW" },
+              { name: "USB хамгаалалт", desc: "Removable drive metadata", icon: Usb, state: telemetry ? "CONNECTED" : "PREVIEW" },
               { name: "Сүлжээний хяналт", desc: "Connection event monitoring", icon: Network, state: "PLANNED" },
               { name: "Файлын бүрэн бүтэн байдал", desc: "Baseline and change tracking", icon: HardDrive, state: "PLANNED" },
               { name: "AI Security Analyst", desc: "Optional on-device assistant", icon: Activity, state: "PLANNED" },
@@ -98,6 +109,8 @@ function App() {
               <div className="device-row"><span>Үйлдлийн систем</span><strong>Windows 10 / 11</strong></div>
               <div className="device-row"><span>Горим</span><strong>Local-first</strong></div>
               <div className="device-row"><span>GPU шаардлага</span><strong>Үгүй</strong></div>
+              <div className="device-row"><span>Идэвхтэй процесс</span><strong>{telemetry ? telemetry.processes.length : "—"}</strong></div>
+              <div className="device-row"><span>Зөөврийн USB диск</span><strong>{telemetry ? telemetry.removable_drives.length : "—"}</strong></div>
               <div className="device-row"><span>AI модуль</span><strong>Optional</strong></div>
               <div className="device-row"><span>Лиценз</span><strong className="free-tag"><Check size={13}/> FREE</strong></div>
             </div>
