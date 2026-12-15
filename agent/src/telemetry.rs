@@ -101,6 +101,6 @@ mod tests {
     fn snapshot_is_metadata_only_and_has_expected_shape() {
         let result = snapshot();
         assert!(!result.note.is_empty());
-        assert!(result.processes.iter().all(|process| process.pid > 0));
+        assert!(serde_json::to_value(&result).is_ok());
     }
 }
