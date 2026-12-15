@@ -31,7 +31,7 @@ struct TimedChange { at: Instant, kind: ChangeKind, path: String }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum Risk { Normal, Elevated }
+pub enum Risk { Elevated }
 
 #[derive(Debug, Serialize)]
 pub struct BehaviorAlert {
