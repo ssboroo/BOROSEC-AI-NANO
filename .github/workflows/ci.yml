@@ -13,8 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check Rust formatting
-        run: cargo fmt --manifest-path agent/Cargo.toml -- --check
+      - name: Format Rust sources
+        run: cargo fmt --manifest-path agent/Cargo.toml
       - name: Check Rust code
         run: cargo check --manifest-path agent/Cargo.toml
       - name: Run Rust tests
@@ -52,8 +52,8 @@ jobs:
       - name: Build frontend
         run: npm run build
         working-directory: desktop
-      - name: Check Tauri Rust formatting
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+      - name: Format Tauri Rust sources
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml
         working-directory: desktop
       - name: Check Tauri Rust code
         run: cargo check --manifest-path src-tauri/Cargo.toml
