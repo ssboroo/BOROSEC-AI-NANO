@@ -13,7 +13,7 @@ Lightweight, local-first Windows endpoint security for Mongolia.
 
 ## Repository layout
 - `agent/`: Rust read-only file inventory scanner (SHA-256).
-- `desktop/`: React + Vite dashboard preview; Tauri shell integration is next.
+- `desktop/`: React + Vite UI with a Tauri 2 native desktop shell.
 - `server/`: FastAPI subscription/licensing API scaffold.
 - `docs/`: security boundaries and payment/licensing design.
 
@@ -36,7 +36,7 @@ cd desktop
 npm install
 npm run dev
 ```
-The current UI is a visual preview. Its demo scan button does not run a real scan yet.
+The browser UI remains a preview. On Windows, run the native shell with `npm run tauri:dev` from `desktop/`; native telemetry currently exposes local process and removable-drive metadata only.
 
 ### License API scaffold
 Install Python 3.12+:
@@ -71,4 +71,4 @@ On Windows, run the read-only prerequisite check:
 powershell -ExecutionPolicy Bypass -File .\scripts\check-windows-prerequisites.ps1
 ```
 
-The current Rust CLI is still a read-only inventory scanner. Windows Service, YARA-X, ClamAV, ransomware behavior monitoring, USB/process telemetry, Tauri 2, Qwen3 inference, live QPay checkout, signed license activation and the Windows installer are not yet implemented. Do not interpret the dashboard preview as active endpoint protection.
+The Rust CLI includes read-only inventory, external signature-engine adapters, alert-only ransomware behavior monitoring, and metadata-only USB/process telemetry. The Windows service runs the ransomware watcher only in its dedicated ProgramData folder. The Tauri 2 shell exposes local status and telemetry snapshot commands but does not yet control the service or perform full endpoint protection. Qwen3 inference, live QPay checkout, signed license activation and a production-signed installer remain unimplemented. Do not interpret the dashboard as active antivirus protection.
