@@ -9,6 +9,7 @@ use walkdir::WalkDir;
 mod windows_service;
 mod engines;
 mod ransomware;
+mod telemetry;
 
 #[derive(Parser)]
 #[command(name = "borosec", version, about = "BOROSEC AI NANO local security tools")]
@@ -22,6 +23,10 @@ enum Commands {
     ScanEngines(engines::EngineArgs),
     /// Monitor a directory for rapid ransomware-like file activity (alert only).
     Monitor(ransomware::MonitorArgs),
+    /// Print a metadata-only process and removable-drive snapshot.
+    Telemetry,
+    /// Watch for new processes and removable USB drive mount/unmount events.
+    MonitorDevices,
     /// Print agent version and safety status.
     Status,
 }
@@ -81,6 +86,8 @@ fn main() -> Result<()> {
         Commands::Scan { path } => println!("{}", serde_json::to_string_pretty(&scan(&path)?)?),
         Commands::ScanEngines(args) => println!("{}", serde_json::to_string_pretty(&engines::run(args)?)?),
         Commands::Monitor(args) => ransomware::run(args)?,
+        Commands::Telemetry => println!("{}", serde_json::to_string_pretty(&telemetry::snapshot())?),
+        Commands::MonitorDevices => telemetry::run_monitor()?,
         Commands::Status => println!("{}", serde_json::json!({
             "product":"BOROSEC AI NANO", "version":env!("CARGO_PKG_VERSION"),
             "mode":"local", "protection_status":"development", "safe_mode":true
