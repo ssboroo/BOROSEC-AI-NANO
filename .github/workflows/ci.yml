@@ -24,13 +24,18 @@ jobs:
       - run: python -m compileall -q server/app
 
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
       - run: npm install
         working-directory: desktop
       - run: npm run build
+        working-directory: desktop
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml
+        working-directory: desktop
+      - run: cargo check --manifest-path src-tauri/Cargo.toml
         working-directory: desktop
