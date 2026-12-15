@@ -13,9 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo fmt --manifest-path agent/Cargo.toml
-      - run: cargo check --manifest-path agent/Cargo.toml
-      - run: cargo test --manifest-path agent/Cargo.toml
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path agent/Cargo.toml -- --check
+      - name: Check Rust code
+        run: cargo check --manifest-path agent/Cargo.toml
+      - name: Run Rust tests
+        run: cargo test --manifest-path agent/Cargo.toml
+      - name: Run Clippy
+        run: cargo clippy --manifest-path agent/Cargo.toml --all-targets -- -D warnings
 
   python:
     runs-on: ubuntu-latest
@@ -24,8 +29,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r server/requirements.txt
-      - run: python -m compileall -q server/app
+          cache: "pip"
+          cache-dependency-path: server/requirements.txt
+      - name: Install API dependencies
+        run: python -m pip install -r server/requirements.txt
+      - name: Compile API
+        run: python -m compileall -q server/app
+      - name: Run API tests
+        run: python -m pytest -q
 
   desktop:
     runs-on: windows-latest
@@ -35,17 +46,23 @@ jobs:
         with:
           node-version: "20"
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm install
+      - name: Install frontend dependencies
+        run: npm install
         working-directory: desktop
-      - run: npm run build
+      - name: Build frontend
+        run: npm run build
         working-directory: desktop
-      - run: cargo fmt --manifest-path src-tauri/Cargo.toml
+      - name: Check Tauri Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
         working-directory: desktop
-      - run: cargo check --manifest-path src-tauri/Cargo.toml
+      - name: Check Tauri Rust code
+        run: cargo check --manifest-path src-tauri/Cargo.toml
         working-directory: desktop
-      - run: npm run tauri:build
+      - name: Build Windows NSIS installer
+        run: npm run tauri:build
         working-directory: desktop
-      - uses: actions/upload-artifact@v4
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
         with:
           name: BOROSEC-AI-NANO-Windows-Installer
           path: desktop/src-tauri/target/release/bundle/nsis/*.exe
