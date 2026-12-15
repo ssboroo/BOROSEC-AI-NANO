@@ -6,12 +6,12 @@ This document separates working code from integration scaffolding. Nothing in th
 
 | Workstream | Current state | Production dependency |
 |---|---|---|
-| Rust Windows Service | Development heartbeat service implemented; install/uninstall scripts added. No detection loop is connected yet. | Verify Windows build and lifecycle tests, then connect bounded agent tasks |
+| Rust Windows Service | Development service now runs the alert-only filesystem watcher on the BOROSEC-managed ProgramData\\BOROSEC\\Watch folder and exits on Stop/Shutdown. | Validate service install/start/stop on clean Windows 10/11; review alert logging and false positives |
 | YARA-X | External CLI adapter implemented for explicit single-file scans; rules must be supplied locally. Not connected to service. | Pinned engine build, reviewed ruleset, license review and Windows integration tests |
 | ClamAV | External clamscan adapter implemented for explicit single-file scans; engine/database must be installed locally. Not connected to service. | Supported distribution, signature update policy, Windows integration tests and EICAR validation |
-| Ransomware behavior | Alert-only directory watcher and burst heuristic added as explicit CLI command; not yet connected to Windows Service. | Windows event-source validation, baseline tuning, false-positive evaluation and controlled EICAR-free behavior tests |
-| USB / process monitoring | Not implemented | Windows device/process event providers, least-privilege permissions |
-| Tauri 2 | Desktop remains Vite/React preview | Tauri shell, Rust command bridge, Windows signing |
+| Ransomware behavior | Alert-only directory watcher is available as CLI and connected to service lifecycle; service watches only its dedicated ProgramData folder. | Validate filesystem event delivery and benign workload false-positive rate on Windows |
+| USB / process monitoring | Metadata-only process snapshot and polling for new process/USB removable-drive mount changes added as CLI; Tauri can request a local snapshot. No process termination or USB content scanning. | Validate drive-type detection on real USB devices, process polling overhead and privacy controls |
+| Tauri 2 | Tauri 2 shell scaffolded with native commands for runtime status and local telemetry snapshot; React UI detects native shell. | Windows package build, clean-machine WebView2 test, signing and installer lifecycle |
 | Qwen3-0.6B | Not integrated | Model artifact, runtime, model license review and benchmark |
 | QPay | API scaffold only; checkout deliberately returns 501 | Merchant credentials, approved invoice code, callback URL and sandbox verification |
 | Automatic licensing | Not implemented; signed-license design documented | Persistent database, Ed25519 key custody, device binding and renewal policy |
